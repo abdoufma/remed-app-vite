@@ -21,6 +21,10 @@ let tray : Tray | null = null;
 let isQuitting = false;
 let trayHintShown = false;
 
+// The backend upgrades older databases before it listens (one-time migrations
+// can take minutes on large installs), so startup gets a generous limit.
+const BACKEND_STARTUP_TIMEOUT_MS = 5 * 60_000;
+
 const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 
 async function launchServerProcess(){
@@ -42,9 +46,9 @@ async function launchServerProcess(){
       serverProcess.stdout.on('data', (message) => { void logServer(message.toString()); });
       serverProcess.stderr.on('data', (message) => { void logServer(message.toString()); });
       const startupTimeout = setTimeout(() => {
-        reject(new Error('Backend did not become ready within 60 seconds'));
+        reject(new Error(`Backend did not become ready within ${BACKEND_STARTUP_TIMEOUT_MS / 60000} minutes`));
         void serverProcess?.terminate();
-      }, 60000);
+      }, BACKEND_STARTUP_TIMEOUT_MS);
 
       serverProcess?.on('error', (error) => {
         clearTimeout(startupTimeout);
