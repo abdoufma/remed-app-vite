@@ -1,7 +1,7 @@
 {
   "name": "remed-app-vite",
   "productName": "Remed",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "description": "Solution de gestion de cabinets médicaux.",
   "main": ".vite/build/main.js",
   "scripts": {
