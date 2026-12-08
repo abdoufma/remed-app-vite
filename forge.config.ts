@@ -12,12 +12,17 @@ import "dotenv/config";
 
 const stagedData = resolve('.packaging/data');
 
+// REMED_LEAN=1 builds the update package: same app without the seed database
+// (data/db.7z), which is only extracted on first launch. New installs use the
+// full installer; scripts/release.mjs publishes both under one release.
+const lean = process.env.REMED_LEAN === '1';
+
 export default {
   packagerConfig: {
     name: 'Remed',
     icon: 'assets/logo',
     asar: true,
-    extraResource: ['progress.html', 'assets', 'bin', 'backend', 'frontend', stagedData, 'scripts/runtime-check.cjs'],
+    extraResource: ['progress.html', 'assets', 'bin', 'backend', 'frontend', ...(lean ? [] : [stagedData]), 'scripts/runtime-check.cjs'],
     // osxSign: true,
   },
   hooks: {
@@ -25,7 +30,7 @@ export default {
       if (platform !== process.platform || arch !== process.arch) {
         throw new Error(`Build on the target OS and architecture (${platform}/${arch}) so npm installs the correct native dependencies.`);
       }
-      for (const file of ['backend/app.cjs', 'backend/docx-javascript-worker.cjs', 'backend/package-lock.json', 'frontend/index.html', 'data/db.7z']) {
+      for (const file of ['backend/app.cjs', 'backend/docx-javascript-worker.cjs', 'backend/package-lock.json', 'frontend/index.html', ...(lean ? [] : ['data/db.7z'])]) {
         if (!await pathExists(file)) throw new Error(`Missing build input: ${file}`);
       }
       execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['ci', '--omit=dev', '--include=optional', '--no-audit', '--no-fund'], {
@@ -33,8 +38,10 @@ export default {
         stdio: 'inherit',
         shell: process.platform === 'win32',
       });
-      await emptyDir(stagedData);
-      await copy('data/db.7z', join(stagedData, 'db.7z'));
+      if (!lean) {
+        await emptyDir(stagedData);
+        await copy('data/db.7z', join(stagedData, 'db.7z'));
+      }
     },
   },
   makers: [
@@ -49,7 +56,8 @@ export default {
         name: 'remed-app-vite',
       },
       prerelease: false,
-      draft: false,
+      // The release script publishes a draft, swaps in the full installers, then publishes it.
+      draft: lean,
     }),
   ],
   plugins: [

@@ -46,10 +46,11 @@ export const log = async (...args : unknown[]) => {
 }
 
 export const logServer = async (...args : unknown[]) => {
-  const prefixedArgs = ['[SERVER]', ...args];
-  console.log(chalk.whiteBright(...prefixedArgs));
+  // const prefixedArgs = ['[SERVER]', ...args];
+  // console.log(chalk.whiteBright(...prefixedArgs));
+  console.log(chalk.gray(...args));
   const logPath = join(logDir, 'server.log');
-  logLine(logPath, ...prefixedArgs);
+  logLine(logPath, ...args);
 }
 
 export const logDebug = async (...args : unknown[]) => {
@@ -85,7 +86,7 @@ export const logInfo = async (...args : unknown[]) => {
 function extractFile(archivePath: string, destination: string) {
   return new Promise<number>((resolve, reject) => {
     //TODO: bundle 7z binary with app
-    const platformExecutable = process.platform === "darwin" ? "darwin/7zz" : "win32/7za.exe"
+    const platformExecutable = process.platform === "darwin" ? "darwin/7zz" : "win32/7z.exe"
     const binaryPath = join(resourcesPath, "bin", platformExecutable);
     const sevenZip = spawn(binaryPath, ["x", archivePath, `-o${destination}`]);
     sevenZip.on('error', reject);
@@ -115,7 +116,8 @@ export async function extractDBtoUserDir() {
       await extractFile(dbArchivePath, databaseDir);
       logDebug("Extracted in", (performance.now() - start).toFixed(2), "ms");
     } else {
-      throw new Error(`Database archive not found at ${dbArchivePath}`);
+      // Update packages (REMED_LEAN builds) do not carry the seed database.
+      throw new Error(`No database found in ${databaseDir}, and this package has no seed database (${dbArchivePath}). Install Remed with the full installer from the releases page.`);
     }
     if (!pathExistsSync(dbPath)) throw new Error(`Database archive did not contain remed.db`);
   }else logInfo('Database path:', dbPath, "exists. Skipping extraction.");

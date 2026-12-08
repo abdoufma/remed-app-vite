@@ -1,9 +1,9 @@
-import { app, BrowserWindow, dialog } from 'electron';
+import { app, autoUpdater, BrowserWindow, dialog, Menu, nativeImage, Tray } from 'electron';
 import { join, resolve } from 'node:path';
 import started from 'electron-squirrel-startup';
 import { updateElectronApp } from 'update-electron-app';
 import { Worker } from 'worker_threads';
-import { dbPath, extractDBtoUserDir, logDebug, logDir, logError, logInfo, logServer } from './utils';
+import { dbPath, extractDBtoUserDir, logDebug, logDir, logError, logInfo, logServer, showNotification } from './utils';
 
 const checkRuntime = process.argv.includes('--check-runtime');
 if (!checkRuntime) updateElectronApp();
@@ -13,6 +13,13 @@ let serverProcess : Worker | null = null;
 let mainWindow : BrowserWindow | null = null;
 
 let progressWindow : BrowserWindow | null = null;
+
+let tray : Tray | null = null;
+
+// Closing the window only hides it: the backend keeps serving until "Quit" is
+// chosen from the tray (or the OS / an update asks the app to quit).
+let isQuitting = false;
+let trayHintShown = false;
 
 const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 
@@ -31,7 +38,9 @@ async function launchServerProcess(){
       const SQLITE_DB_BACKUPS_DIR = join(app.getPath('userData'), 'backups');
       const DOCX_JAVASCRIPT_WORKER_PATH = join(serverPath, '..', 'docx-javascript-worker.cjs');
       const env = { PORT: '3000', BACKEND_PORT: '3000', NODE_ENV: 'production', SQLITE_DB_PATH: dbPath, SQLITE_DB_BACKUPS_DIR, LOGS_DIR: logDir, UPLOADS_DIR, FRONTEND_OUT_DIR, DOCX_JAVASCRIPT_WORKER_PATH};
-      serverProcess = new Worker(serverPath, { env });
+      serverProcess = new Worker(serverPath, { env, stdout: true, stderr: true });
+      serverProcess.stdout.on('data', (message) => { void logServer(message.toString()); });
+      serverProcess.stderr.on('data', (message) => { void logServer(message.toString()); });
       const startupTimeout = setTimeout(() => {
         reject(new Error('Backend did not become ready within 60 seconds'));
         void serverProcess?.terminate();
@@ -44,10 +53,10 @@ async function launchServerProcess(){
         reject(error);
       });
 
-      serverProcess?.stdout.on('data', (message) => {
-        clearTimeout(startupTimeout);
-        logServer(message);
-      });
+      // serverProcess?.stdout.on('data', (message) => {
+      //   clearTimeout(startupTimeout);
+      //   logServer(message);
+      // });
 
       serverProcess?.on('exit', (code : number) => {
         clearTimeout(startupTimeout);
@@ -114,7 +123,28 @@ function updateProgress(percentage : number, message?: string) {
 }
 
 
-if (started) app.quit();
+function showMainWindow() {
+  if (!mainWindow) return void createWindow();
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+function createTray() {
+  if (tray) return;
+  const assetsDir = app.isPackaged ? join(process.resourcesPath, 'assets') : join(app.getAppPath(), 'assets');
+  let icon = nativeImage.createFromPath(join(assetsDir, process.platform === 'win32' ? 'logo.ico' : 'logo.png'));
+  if (process.platform !== 'win32') icon = icon.resize({ height: 18 });
+  tray = new Tray(icon);
+  tray.setToolTip(app.name);
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: `Ouvrir ${app.name}`, click: showMainWindow },
+    { type: 'separator' },
+    { label: `Quitter ${app.name}`, click: () => app.quit() },
+  ]));
+  // Windows/Linux: clicking the icon brings the window back. macOS opens the menu.
+  if (process.platform !== 'darwin') tray.on('click', showMainWindow);
+}
 
 const createWindow = async () => {
   await logDebug('electron version', process.versions.electron);
@@ -136,6 +166,16 @@ const createWindow = async () => {
 
 
     mainWindow.on('page-title-updated', (e) => e.preventDefault());
+    mainWindow.on('close', (event) => {
+      if (isQuitting) return;
+      event.preventDefault();
+      mainWindow?.hide();
+      if (!trayHintShown && process.platform !== 'darwin') {
+        trayHintShown = true;
+        showNotification(app.name, `${app.name} continue de fonctionner en arrière-plan. Utilisez son icône dans la barre des tâches pour l’ouvrir ou le quitter.`);
+      }
+    });
+    mainWindow.on('closed', () => { mainWindow = null; });
     await createProgressWindow();
 
     // await mainWindow.loadURL('https://google.com');
@@ -158,8 +198,18 @@ const createWindow = async () => {
   }
 };
 
+// A second launch (e.g. the desktop shortcut while the window is hidden) would
+// start another backend on the same port: focus the running instance instead.
+const shouldRun = !started && (checkRuntime || app.requestSingleInstanceLock());
+if (!shouldRun) app.quit();
+else app.on('second-instance', () => { if (app.isReady()) showMainWindow(); });
+
 app.whenReady().then(async () => {
-  if (!checkRuntime) return createWindow();
+  if (!shouldRun) return;
+  if (!checkRuntime) {
+    createTray();
+    return createWindow();
+  }
   const root = app.isPackaged ? process.resourcesPath : app.getAppPath();
   const worker = new Worker(join(root, app.isPackaged ? 'runtime-check.cjs' : 'scripts/runtime-check.cjs'), {
     workerData: { backendDir: join(root, 'backend') },
@@ -184,21 +234,26 @@ app.whenReady().then(async () => {
   });
 });
 
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit();
-});
+// The app lives in the tray: closing every window does not quit it.
+app.on('window-all-closed', () => undefined);
 
 app.on('activate', () => {
-  if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  if (shouldRun && !checkRuntime) showMainWindow();
 });
+
+// Squirrel/autoUpdater closes the windows before 'before-quit' fires, so the
+// hide-on-close handler must step aside or the update restart never happens.
+autoUpdater.on('before-quit-for-update', () => { isQuitting = true; });
 
 // Make sure server closes and database closes when app quits
 app.on('before-quit', async () => {
+  isQuitting = true;
   await logInfo('Closing server process before exit...');
   serverProcess?.postMessage({ action: 'stop' });
   await serverProcess?.terminate();
   logInfo('Server process terminated successfully');
 });
+app.on('will-quit', () => { tray?.destroy(); tray = null; });
 
 // app.on('ready', createWindow);
 
