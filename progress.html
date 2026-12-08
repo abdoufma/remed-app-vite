@@ -16,9 +16,7 @@
   <div id="percentage">0%</div>
 
   <script>
-    const { ipcRenderer } = require('electron');
-    
-    ipcRenderer.on('update-progress', (event, data) => {
+    window.remedProgress.onUpdate((data) => {
       document.getElementById('progress').style.width = data.percentage + '%';
       document.getElementById('percentage').textContent = data.percentage + '%';
       document.getElementById('message').textContent = data.message;

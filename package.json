@@ -12,9 +12,21 @@
     "publish": "electron-forge publish",
     "lint": "eslint --ext .ts,.tsx .",
     "clean": "rm -rf out .vite",
-    "clean:back": "rm -rf backend/*",
+    "clean:back": "rm -rf backend/app*",
     "clean:front": "rm -rf frontend/*",
-    "clean:deep": "rm -rf out .vite node_modules"
+    "clean:deep": "rm -rf out .vite node_modules",
+    "build:web": "bun scripts/build-web.mjs",
+    "make:mac": "electron-forge make --platform=darwin",
+    "smoke:mac": "bun scripts/smoke-mac.mjs",
+    "typecheck:ts7": "../remed_web/frontend/node_modules/.bin/tsc --project tsconfig.ts7.json --noEmit --skipLibCheck",
+    "start:client": "bun scripts/forge-flavor.mjs client start",
+    "package:client": "bun scripts/forge-flavor.mjs client package",
+    "make:client": "bun scripts/forge-flavor.mjs client make",
+    "make:client:mac": "bun scripts/forge-flavor.mjs client make --platform=darwin",
+    "icons": "bun scripts/make-icons.mjs",
+    "dmg:server": "bun scripts/make-dmg.mjs server",
+    "dmg:client": "bun scripts/make-dmg.mjs client",
+    "test:e2e": "bun scripts/e2e-lan.mjs"
   },
   "keywords": [],
   "author": {
@@ -58,9 +70,11 @@
     "@electron-forge/publisher-github": "^7.7.0",
     "@rollup/plugin-commonjs": "^28.0.3",
     "base32.js": "^0.1.0",
+    "bonjour-service": "1.3.0",
     "chalk": "^5.4.1",
     "dotenv": "^17.2.0",
     "electron-squirrel-startup": "^1.0.1",
+    "embedded-postgres": "18.4.0-beta.17",
     "fs-extra": "^11.3.0",
     "hi-base32": "^0.5.1",
     "libsql": "^0.5.13",
@@ -71,5 +85,11 @@
   },
   "engines": {
     "node": "22.14.0"
-  }
+  },
+  "overrides": {
+    "@electron/node-gyp": "https://codeload.github.com/electron/node-gyp/tar.gz/06b29aafb7708acef8b3669835c8a7857ebc92d2"
+  },
+  "trustedDependencies": [
+    "@embedded-postgres/darwin-arm64"
+  ]
 }

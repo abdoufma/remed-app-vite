@@ -1,3 +1,7 @@
-console.log('Preload script loaded');
-// See the Electron documentation for details on how to use preload scripts:
-// https://www.electronjs.org/docs/latest/tutorial/process-model#preload-scripts
+import { contextBridge, ipcRenderer } from 'electron';
+
+contextBridge.exposeInMainWorld('remedProgress', {
+  onUpdate: (callback: (data: { percentage: number; message?: string }) => void) => {
+    ipcRenderer.on('update-progress', (_event, data) => callback(data));
+  },
+});

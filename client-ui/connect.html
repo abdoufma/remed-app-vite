@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'">
+  <title>REMED</title>
+  <link rel="stylesheet" href="connect.css">
+</head>
+<body>
+  <main class="shell">
+    <section class="panel" aria-labelledby="title">
+      <div class="wordmark" aria-label="REMED"><span>RE</span><span class="accent">MED</span></div>
+
+      <div class="status">
+        <div class="pulse" id="radar" data-mode="scan" aria-hidden="true"><span class="ring"></span><span class="ring"></span><span class="dot"></span></div>
+        <div class="status-text">
+          <h1 id="title">Recherche du serveur REMED</h1>
+          <p class="subtitle" id="subtitle">Sur votre réseau local</p>
+        </div>
+      </div>
+
+      <p class="notice" id="notice" role="status" hidden></p>
+
+      <section class="servers" id="servers" aria-live="polite"></section>
+      <p class="empty" id="empty" hidden>
+        Aucun serveur trouvé pour l’instant. Vérifiez que REMED Serveur est ouvert sur l’ordinateur du cabinet
+        et que ce poste est sur le même réseau. La recherche continue.
+      </p>
+
+      <div class="manual" id="manual">
+        <button type="button" class="link" id="manualToggle" aria-expanded="false" aria-controls="manualForm">
+          Entrer une adresse IP manuellement
+        </button>
+        <form id="manualForm" class="manual-form" hidden autocomplete="off">
+          <label for="address" class="label">Adresse du serveur</label>
+          <div class="manual-row">
+            <input id="address" name="address" inputmode="decimal" spellcheck="false" placeholder="192.168.1.10" aria-describedby="manualHint manualError">
+            <button type="submit" class="primary" id="manualSubmit">Se connecter</button>
+          </div>
+          <p class="hint" id="manualHint">Port 3137 par défaut. Pour un autre port : 192.168.1.10:3200</p>
+          <p class="error" id="manualError" role="alert" hidden></p>
+        </form>
+      </div>
+    </section>
+    <p class="version" id="version"></p>
+  </main>
+
+  <div class="relaunch" id="relaunch" hidden>
+    <div class="spinner" aria-hidden="true"></div>
+    <p id="relaunchText">Ouverture de REMED…</p>
+  </div>
+
+  <script src="connect.js"></script>
+</body>
+</html>

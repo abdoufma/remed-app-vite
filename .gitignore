@@ -87,6 +87,7 @@ typings/
 
 # Vite
 .vite/
+.web-build/
 
 # Electron-Forge
 out/
@@ -101,3 +102,4 @@ frontend/
 *.db-wal
 *.7z
 **/*/old/
+.windows-ec2/

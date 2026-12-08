@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'">
+  <title>Connexion perdue</title>
+  <link rel="stylesheet" href="connect.css">
+  <link rel="stylesheet" href="offline.css">
+</head>
+<body class="offline">
+  <div class="panel compact" role="alertdialog" aria-labelledby="offlineTitle" aria-describedby="offlineText">
+    <div class="spinner" aria-hidden="true"></div>
+    <h1 id="offlineTitle">Connexion au serveur perdue</h1>
+    <p id="offlineText" class="subtitle">Reconnexion en cours…</p>
+    <div class="actions" id="actions" hidden>
+      <button type="button" class="primary" id="retry">Réessayer</button>
+      <button type="button" class="secondary" id="radar">Chercher un autre serveur</button>
+    </div>
+  </div>
+  <script src="offline.js"></script>
+</body>
+</html>

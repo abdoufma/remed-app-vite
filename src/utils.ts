@@ -1,29 +1,21 @@
 import chalk from "chalk";
-import { existsSync, mkdirSync } from "fs";
-import { appendFile } from "fs/promises";
+import { mkdirSync } from "fs";
+import { appendFile, mkdtemp, rename, rm } from "fs/promises";
 import { join } from "path";
-import { app, dialog, Notification } from "electron";
-import { move, pathExistsSync } from "fs-extra";
+import { app, Notification } from "electron";
+import { pathExistsSync } from "fs-extra";
 import { spawn } from "child_process";
 
-let appDir : string;
-
-try {
-  // appDir = join(__dirname, '../..');
-  appDir = app.isPackaged ? app.getPath('userData') : join(__dirname, '../..');
-} catch (error) {
-  dialog.showErrorBox('Error getting app directory:', error instanceof Error ? error.message : 'Unknown error');
-}
-// logDebug('appDir', appDir);
-
-export { appDir };
+if (process.env.REMED_USER_DATA_DIR) app.setPath('userData', process.env.REMED_USER_DATA_DIR);
+export const appDir = app.getPath('userData');
 export const logDir = join(appDir, 'logs');
 export const databaseDir = join(appDir,  'data');
 export const dbPath = join(databaseDir, 'remed.db');
 // export const resourcesPath = app.isPackaged ? process.resourcesPath : join(__dirname, '../..', 'resources');
-export const resourcesPath = process.env.NODE_ENV === "development" ? join(app.getAppPath()) : process.resourcesPath
+export const resourcesPath = app.isPackaged ? process.resourcesPath : join(app.getAppPath(), '.web-build');
 
-if (!existsSync(logDir)) mkdirSync(logDir);
+mkdirSync(logDir, { recursive: true });
+mkdirSync(databaseDir, { recursive: true });
 
 
 console.log('PROD Log Dir:', appDir);
@@ -80,9 +72,10 @@ export const logInfo = async (...args : unknown[]) => {
 function extractFile(archivePath: string, destination: string) {
   return new Promise<number>((resolve, reject) => {
     //TODO: bundle 7z binary with app
-    const platformFolder = process.platform === "darwin" ? "darwin/7zz" : "win32/7za.exe"
-    const binaryPath = join(resourcesPath, "bin", platformFolder);
-    const sevenZip = spawn(binaryPath, ["x", archivePath, `-o${destination}`]);
+    const platformFolder = process.platform === "darwin" ? "darwin/7zz" : process.platform === "linux" ? "linux/7zz" : "win32/7za.exe"
+    const binaryPath = join(app.isPackaged ? process.resourcesPath : app.getAppPath(), "bin", platformFolder);
+    const sevenZip = spawn(binaryPath, ["x", archivePath, `-o${destination}`, '-y']);
+    sevenZip.once('error', reject);
     
     sevenZip.stdout.on("data", (chunk) => logDebug(chunk))
     sevenZip.stderr.on("data", (chunk) => logError(chunk))
@@ -101,15 +94,23 @@ function extractFile(archivePath: string, destination: string) {
 export async function extractDBtoUserDir() {
   logInfo(dbPath,pathExistsSync(dbPath) ? "exists" : "does not exist");
   if (!pathExistsSync(dbPath)) {
-    const dbArchivePath = join(resourcesPath, "data", 'db.7z');
+    const dbArchivePath = join(app.isPackaged ? process.resourcesPath : app.getAppPath(), "data", 'db.7z');
 
     if (pathExistsSync(dbArchivePath)) {
       logInfo('Extracting base db to', databaseDir);
       const start = performance.now();
-      await extractFile(dbArchivePath, databaseDir);
+      const temporary = await mkdtemp(join(databaseDir, '.extract-'));
+      try {
+        await extractFile(dbArchivePath, temporary);
+        const extracted = join(temporary, 'remed.db');
+        if (!pathExistsSync(extracted)) throw new Error(`Database archive must contain remed.db: ${dbArchivePath}`);
+        await rename(extracted, dbPath);
+      } finally {
+        await rm(temporary, { recursive: true, force: true });
+      }
       logDebug("Extracted in", (performance.now() - start).toFixed(2), "ms");
     } else {
-      logWarning('Database Archive not found at', dbArchivePath);
+      throw new Error(`Database archive not found at ${dbArchivePath}`);
     }
   }else logInfo('Database path:', dbPath, "exists. Skipping extraction.");
 }

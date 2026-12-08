@@ -1,0 +1,16 @@
+{
+  "$schema" : "https://json.schemastore.org/tsconfig",
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "preserve",
+    "allowJs": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "noImplicitAny": true,
+    "sourceMap": true,
+    "outDir": "dist",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true
+  },
+  "include": ["src/main.ts", "src/client/main.ts", "src/app-preload.ts", "src/preload.ts", "src/utils.ts", "forge.config.ts", "forge.env.d.ts", "vite.*.config.ts"]
+}

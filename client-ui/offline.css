@@ -1,0 +1,21 @@
+/* Reconnection overlay, drawn over the REMED page (tokens from connect.css). */
+body.offline {
+  background: var(--remed-overlay);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  animation: fade-in 200ms ease-out both;
+}
+.panel.compact {
+  max-width: 420px;
+  padding: 26px 28px;
+  gap: 10px;
+  align-items: center;
+  text-align: center;
+  box-shadow: 0 8px 24px rgb(37 70 115 / 18%);
+}
+.panel.compact h1 { font-size: 17px; }
+.panel.compact .subtitle { font-size: 13.5px; }
+.actions { margin-top: 10px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.actions[hidden] { display: none; }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
