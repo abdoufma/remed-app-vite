@@ -25,6 +25,7 @@
     "make:client:mac": "bun scripts/forge-flavor.mjs client make --platform=darwin",
     "icons": "bun scripts/make-icons.mjs",
     "dmg:server": "bun scripts/make-dmg.mjs server",
+    "build:cabinet": "REMED_FLAVOR=server REMED_DEFAULT_DB_TYPE=sqlite REMED_CENTRAL_SERVER_URL=${REMED_CENTRAL_SERVER_URL:-https://app.remed-dz.net} electron-forge package && bun scripts/make-dmg.mjs server",
     "dmg:client": "bun scripts/make-dmg.mjs client",
     "test:e2e": "bun scripts/e2e-lan.mjs"
   },
