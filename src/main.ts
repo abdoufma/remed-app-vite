@@ -20,6 +20,12 @@ import {
 import { startLocalPostgres } from './server/postgres';
 
 declare const __REMED_UPDATE_REPO__: string;
+declare const __REMED_DEFAULT_DB_TYPE__: string;
+declare const __REMED_CENTRAL_SERVER_URL__: string;
+// Build-time defaults of a cabinet's REMED Serveur (see vite.main.config.ts). Read
+// lazily below (launchServerProcess, createWindow), after these assignments.
+if (!process.env.DB_TYPE && __REMED_DEFAULT_DB_TYPE__) process.env.DB_TYPE = __REMED_DEFAULT_DB_TYPE__;
+if (!process.env.CENTRAL_SERVER_URL && __REMED_CENTRAL_SERVER_URL__) process.env.CENTRAL_SERVER_URL = __REMED_CENTRAL_SERVER_URL__;
 
 const smokeTest = process.argv.includes('--smoke-test');
 const port = Number(process.env.REMED_PORT || 3137);

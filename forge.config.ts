@@ -48,7 +48,7 @@ const flavor = isClient ? {
   icon: 'assets/logo',
   // Keeps the Squirrel id of existing installations so they update in place.
   squirrelName: 'Remed',
-  extraResource: ['progress.html', '.web-build/backend', '.web-build/frontend', ...(process.env.DB_TYPE === 'sqlite' ? ['data', 'bin'] : [])],
+  extraResource: ['progress.html', '.web-build/backend', '.web-build/frontend', ...(process.env.DB_TYPE === 'sqlite' || process.env.REMED_DEFAULT_DB_TYPE === 'sqlite' ? ['data', 'bin'] : [])],
   publishRepo: process.env.REMED_SERVER_UPDATE_REPO || 'abdoufma/remed-app-vite',
 };
 const [publishOwner, publishName] = flavor.publishRepo.split('/');

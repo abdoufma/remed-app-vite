@@ -9,6 +9,11 @@ export default defineConfig({
   define: {
     __REMED_FLAVOR__: JSON.stringify(flavor),
     __REMED_UPDATE_REPO__: JSON.stringify(updateRepo),
+    // REMED Serveur of a cabinet: SQLite and the online server baked in at build time
+    // (REMED_DEFAULT_DB_TYPE=sqlite REMED_CENTRAL_SERVER_URL=https://app.remed-dz.net).
+    // The environment of a launch still wins.
+    __REMED_DEFAULT_DB_TYPE__: JSON.stringify(flavor === 'server' ? process.env.REMED_DEFAULT_DB_TYPE || '' : ''),
+    __REMED_CENTRAL_SERVER_URL__: JSON.stringify(flavor === 'server' ? process.env.REMED_CENTRAL_SERVER_URL || '' : ''),
   },
   resolve: {
     // Don't try to bundle native modules
